@@ -48,6 +48,25 @@ export CVE_SO="$SO"
 export CVE_KSU_MODE=1
 echo "CVE-2026-98260 uid=$(id -u) selinux=$(getenforce) so=$SO"
 
+# Late-load su lives under /data/adb (0700 by default, so shell cannot
+# traverse to it until stage opens traversal) and may not be on PATH.
+# Prefer the copy stage links into this assets dir; ksud only acts as
+# su when argv[0] ends in "/su", so never probe "ksud su ...".
+SU_BIN=""
+for cand in "$D/su" "/data/adb/ksu/bin/su" "/system/bin/su" "/system/xbin/su"; do
+    if [ -x "$cand" ]; then
+        SU_BIN="$cand"
+        break
+    fi
+done
+probe_su() {
+    if [ -n "$SU_BIN" ]; then
+        "$SU_BIN" -c id 2>&1
+    else
+        su -c id 2>&1
+    fi
+}
+
 # A module loaded by another path.  If its userspace is already installed,
 # reuse it; if shell su is unavailable, try the GRANT_ROOT bootstrap once.
 # It must have been loaded with allow_shell=1 for uid 2000 to pass the
@@ -74,7 +93,7 @@ if grep -q '^kernelsu ' /proc/modules; then
         echo "FAIL=precheck_refused (no exact kernel profile or environment check failed; see [precheck] lines above)"
         exit 1
     fi
-    OUT=$(su -c id 2>&1)
+    OUT=$(probe_su)
     rc=$?
     echo "$OUT"
     if [ "$rc" -eq 0 ] && echo "$OUT" | grep -q 'u:r:ksu:s0'; then
@@ -83,7 +102,14 @@ if grep -q '^kernelsu ' /proc/modules; then
     fi
     echo "[ksu] shell su unavailable; trying GRANT_ROOT bootstrap"
     if "$D/magicroot" ksugrant; then
-        OUT=$(su -c id 2>&1)
+        # ksugrant stages ksud and re-links su; refresh the candidate.
+        for cand in "$D/su" "/data/adb/ksu/bin/su" "/system/bin/su" "/system/xbin/su"; do
+            if [ -x "$cand" ]; then
+                SU_BIN="$cand"
+                break
+            fi
+        done
+        OUT=$(probe_su)
         rc=$?
         echo "$OUT"
         if [ "$rc" -eq 0 ] && echo "$OUT" | grep -q 'u:r:ksu:s0'; then

@@ -2253,14 +2253,18 @@ internal fun StatusPill(text: String, color: Color) {
 }
 
 private fun checkSuId(): String = runCatching {
-    // Late-load installs su at /data/adb/ksu/bin/su; /system/bin/su may
-    // not exist (Galaxy A17). ShizukuTransport already puts
-    // /data/adb/ksu/bin on PATH, but probe the absolute paths too so a
-    // missing PATH entry never reads as "root check failed".
+    // Late-load installs su at /data/adb/ksu/bin/su (ksud acting as su
+    // only when argv[0] ends in "/su"; passing a subcommand argument
+    // to the daemon binary does NOT produce a root shell).
+    // /system/bin/su may not exist (Galaxy A17), and
+    // /data/adb may be 0700 so the shell cannot traverse to it; stage
+    // opens traversal and also links su into the app assets dir.
+    // Probe every reachable name before declaring failure.
     val probes = listOf(
         "su -c id",
         "/data/adb/ksu/bin/su -c id",
-        "/data/adb/ksud su -c id",
+        "/data/local/tmp/weback/assets/su -c id",
+        "/system/bin/su -c id",
     )
     var last = ""
     for (command in probes) {

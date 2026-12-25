@@ -1063,7 +1063,15 @@ int ksu_endgame_stage_install(void)
     }
     snprintf(cmd, sizeof(cmd),
              "mkdir -p /data/adb/ksu/bin /data/adb/modules && "
-             "cp -f %s /data/adb/ksud && chmod 755 /data/adb/ksud",
+             "cp -f %s /data/adb/ksud && chmod 755 /data/adb/ksud && "
+             /* /data/adb is normally 0700 root:root. The shell (uid 2000,
+              * via Shizuku) then cannot even traverse to
+              * /data/adb/ksu/bin/su and every probe dies with
+              * "sh: /data/adb/ksud: inaccessible or not found" (127)
+              * although the files exist. Open execute-only traversal
+              * (0111 keeps the contents unlistable) on the path the
+              * shell must reach; the binary itself stays 0755. */
+             "chmod 0711 /data /data/adb /data/adb/ksu /data/adb/ksu/bin",
              g_ksud);
     rc = stage_cmd(cmd, out, sizeof(out), 15000);
     printf("[ksu] stage cp rc=%d: %s\n", rc, out);
@@ -1076,6 +1084,20 @@ int ksu_endgame_stage_install(void)
     (void)stage_cmd("ln -sf /data/adb/ksud /data/adb/ksu/bin/su && "
                     "ln -sf /data/adb/ksud /data/adb/ksu/bin/ksud",
                     out, sizeof(out), 10000);
+    /* Also expose su through this app's own assets dir (0755, created
+     * by run.sh): the path is reachable by shell even if a later
+     * `ksud install`/restorecon tightens /data/adb again. The symlink
+     * name matters: ksud only acts as su when argv[0] ends in "/su". */
+    {
+        char sdir[512];
+
+        if (self_dir(sdir, sizeof(sdir)) == 0) {
+            snprintf(cmd, sizeof(cmd),
+                     "ln -sf /data/adb/ksud '%s/su' && chmod 0755 '%s'",
+                     sdir, sdir);
+            (void)stage_cmd(cmd, out, sizeof(out), 10000);
+        }
+    }
 
     /* The kernel module is already live, so OneSU's late-load command skips
      * loading its own (possibly mismatched) ko and instead runs the full

@@ -163,7 +163,23 @@ class KsuPolicyTest(unittest.TestCase):
     def test_app_root_check_probes_absolute_su(self):
         src = read(ROOT / "app/src/main/java/dev/bots/weback/ui/WeBackApp.kt")
         self.assertIn("/data/adb/ksu/bin/su -c id", src)
-        self.assertIn("/data/adb/ksud su -c id", src)
+        self.assertIn("/data/local/tmp/weback/assets/su -c id", src)
+        # ksud only acts as su when argv[0] ends in "/su": invoking the
+        # ksud binary with a "su" subcommand argument is not a root
+        # shell. No probe may use the daemon binary that way.
+        self.assertNotIn("ksud su -c", src)
+
+    def test_stage_opens_adb_traversal_for_shell(self):
+        # /data/adb is 0700 root: shell cannot traverse to
+        # /data/adb/ksu/bin/su and probes die with 127
+        # ("inaccessible or not found") although the file exists.
+        src = read(ENDGAME)
+        self.assertIn("chmod 0711 /data /data/adb", src)
+        # stage also links su into the app assets dir (reachable path).
+        self.assertIn("'%s/su'", src)
+        run = read(RUN_SH)
+        self.assertIn("probe_su", run)
+        self.assertNotIn("ksud su -c", run)
 
     def test_header_declares_shared_api(self):
         src = read(ENDGAME_H)
