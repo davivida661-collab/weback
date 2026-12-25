@@ -1254,6 +1254,31 @@
       },
       "note": "[!] UNVERIFIED (6.6.77). May fail/panic.",
       "tablet": false
+    },
+    {
+      "id": "A175FXXS5CZF1",
+      "release": "6.12.38-android16-5-abA175FXXS5CZF1-4k",
+      "version": null,
+      "models": [
+        "SM-A175F"
+      ],
+      "family": "A17",
+      "android": "Android 16",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/6.12.38-android16-5-abA175FXXS5CZF1-4k.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": "Derived offline from A175FXXS5CZF1 firmware (ZTO, kernel 6.12.38-android16-5, same GKI family as the verified S26). Unverified: needs a device run.",
+      "tablet": false
     }
   ]
 }

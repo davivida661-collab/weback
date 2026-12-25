@@ -124,6 +124,45 @@ static const struct cve98260_profile cve98260_profiles[] = {
     },
     {
         /*
+         * SM-A175F (Galaxy A17) / A175FXXS5CZF1 6.12.38
+         *
+         * 6.12.38-android16-5-abA175FXXS5CZF1-4k
+         *
+         * Derived offline from the A175FXXS5CZF1 firmware (ZTO) boot image;
+         * symbols match the davivida661-collab/weback-data profile
+         * syms/6.12.38-android16-5-abA175FXXS5CZF1-4k.txt:
+         *   timer  do_timer_create+0xac return 0xffffffc0801e3a38
+         *          (BL kmem_cache_alloc_noprof at +0xa8)
+         *   task   copy_process+0xd30 return (low21 only; task_site is
+         *          unused by cve98260.c/uid0.c, which filter on timer/cred)
+         *   cred   prepare_creds+0x2c return 0xffffffc08010e610
+         *   kdp    kdp_enable present in syms (CONFIG_KDP), defex
+         *          creds_fast_hash 0xffffffc082834c78 (= creds_hash+0x40000)
+         *
+         * Without this entry the precheck reported "candidate
+         * android16-6.12, vulnerability not confirmed" and refused to run,
+         * and run.sh masked exit status 2 as FAIL=launcher_exited.
+         *
+         * Set verified = 1 only after a device run reaches 0xffffffc0801e3a38
+         * KSU_CHAIN_OK with su -c id; see docs/PORTING.md.
+         */
+        "6.12.38-android16-5-abA175FXXS5CZF1-4k",
+        "SM-A175F (Galaxy A17) / A175FXXS5CZF1 6.12.38",
+        0,
+        0, 0, 0, 0,
+        0xffffffc0801e3a38ULL, 0x1e3a38ULL,
+        0x0ULL, 0xd263cULL,
+        0x10e610ULL,
+        0xffffffc0827b0540ULL,
+        0xffffffc082541840ULL,
+        0xffffffc0825415c8ULL,
+        0xffffffc082542d08ULL,
+        0xffffffc082543200ULL,
+        0x100ULL, 0xb8ULL, 0xc0ULL, 0x900ULL, 8, 1,
+        0xffffffc082834c78ULL,
+    },
+    {
+        /*
          * SM-F971B / F971BXXS5AZL5 6.12.58
          *
          * 6.12.58-android16-6-p3cde1d4-abogkiF971BXXS5AZL5-4k

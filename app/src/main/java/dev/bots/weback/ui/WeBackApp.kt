@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Image
+import androidx.core.content.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -132,7 +133,7 @@ fun WeBackApp() {
     var showSplash by remember { mutableStateOf(!prefs.getBoolean("splash_seen", false)) }
     if (showSplash) {
         SplashScreen(onContinue = {
-            prefs.edit().putBoolean("splash_seen", true).apply()
+            prefs.edit { putBoolean("splash_seen", true) }
             showSplash = false
         })
         return
@@ -324,7 +325,7 @@ fun WeBackApp() {
                         rootLive = true
                         rootCheck = checkSuId()
                         currentBootId?.let {
-                            prefs.edit().putString("last_root_boot_id", it).apply()
+                            prefs.edit { putString("last_root_boot_id", it) }
                         }
                     }
                     val outcome = outcomeEnum.id
@@ -545,7 +546,7 @@ fun WeBackApp() {
                                 reminder = reRootReminder,
                                 onToggle = {
                                     reRootReminder = it
-                                    prefs.edit().putBoolean("re_root_reminder", it).apply()
+                                    prefs.edit { putBoolean("re_root_reminder", it) }
                                 },
                             )
                             HowItWorksCard()

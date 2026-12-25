@@ -1,6 +1,7 @@
 """Tests for tools/port/port.py against synthetic vmlinux/APK fixtures."""
 import argparse
 import json
+import shutil
 import struct
 import sys
 import tempfile
@@ -79,6 +80,11 @@ def build_vmlinux() -> bytes:
 
 
 class PortTest(unittest.TestCase):
+    @unittest.skipUnless(
+        shutil.which("llvm-objdump") or Path("/usr/bin/llvm-objdump").exists()
+        or Path("/home/bots/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump").exists(),
+        "llvm-objdump not available (install llvm or the Android NDK)",
+    )
     def test_derive(self):
         with tempfile.TemporaryDirectory() as tmp:
             vmlinux = Path(tmp) / "vmlinux"

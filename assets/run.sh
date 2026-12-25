@@ -55,7 +55,7 @@ echo "CVE-2026-98260 uid=$(id -u) selinux=$(getenforce) so=$SO"
 if grep -q '^kernelsu ' /proc/modules; then
     echo "[ksu] module already live; probe existing userspace"
     if ! "$D/magicroot" --check; then
-        echo "FAIL=precheck"
+        echo "FAIL=precheck_refused (no exact kernel profile or environment check failed; see [precheck] lines above)"
         exit 1
     fi
     OUT=$(su -c id 2>&1)
@@ -140,5 +140,19 @@ if [ "$ok" = 2 ]; then
     echo "FAIL=ksu_chain"
     exit 1
 fi
-echo "FAIL=launcher_exited"
+# The launcher died without KSU_CHAIN_OK/FAIL.  Surface the real cause
+# (precheck refusal exits 2, dlopen failure 90, missing symbol 91/92)
+# instead of masking it behind a generic reason.  The full precheck
+# verdict is already in the log lines streamed above.
+wait "$launcher_pid" 2>/dev/null
+rc=$?
+if grep -q 'cannot confirm the vulnerability' "$LOG" 2>/dev/null; then
+    echo "FAIL=precheck_no_profile (no exact kernel profile for this release; see [precheck] lines above)"
+elif [ "$rc" -eq 2 ]; then
+    echo "FAIL=precheck_refused (launcher exited 2; see [precheck] verdict above)"
+elif [ "$rc" -eq 90 ]; then
+    echo "FAIL=dlopen_failed (see dlopen error above)"
+else
+    echo "FAIL=launcher_exited (rc=$rc; see log lines above)"
+fi
 exit 1

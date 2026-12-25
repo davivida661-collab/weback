@@ -698,13 +698,13 @@
     },
     {
       "path": "profiles.json",
-      "sha256": "d71ad6dbacceb4b8298e8a7b87ffac1bf182d82605d944abcf53c4d447d9e716",
-      "size": 31088
+      "sha256": "f1862a5a7d2381cc387b36af0490eb0e535ff580e297d422447d8c375dd40f29",
+      "size": 31784
     },
     {
       "path": "run.sh",
-      "sha256": "4ff1bb51cda11b7a02a7c6971158ae25c61c6976943a6e6de28229c3c911c2c8",
-      "size": 4411
+      "sha256": "b68438e19a5a57e4f663472d68336fb0de7e0531ec9e736e6ab8dfb5a91d368e",
+      "size": 5216
     },
     {
       "path": "run_99491.sh",
@@ -765,6 +765,16 @@
       "path": "syms/6.1.162-android14-11__1_SMP_PREEMPT_Mon_Dec__7_05_40_56_UTC_2026.txt",
       "sha256": "6a65c46d3849852aef4f0f513b0c6ac2eab5e4a3b686aee920b28f0dec6426e3",
       "size": 8806
+    },
+    {
+      "path": "syms/6.12.38-android16-5-abA175FXXS5CZF1-4k.profile",
+      "sha256": "3db3a28e0dcfcb9556f9ca680c86688f1ab0c2d0e682b93716021ca75a8bd39e",
+      "size": 622
+    },
+    {
+      "path": "syms/6.12.38-android16-5-abA175FXXS5CZF1-4k.txt",
+      "sha256": "535f8dae0f93931de574a523b698da9708f0c5bd0aa56dd033ea8d6c53f77892",
+      "size": 6367044
     },
     {
       "path": "syms/6.12.38-android16-5-gfde7767f6ef6-abogki481467632-4k.txt",
