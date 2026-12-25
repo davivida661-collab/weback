@@ -821,6 +821,7 @@ private fun SplashScreen(onContinue: () -> Unit) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp),
+            modifier = Modifier.verticalScroll(rememberScrollState()),
         ) {
             Image(
                 painter = painterResource(R.drawable.splash_art),
