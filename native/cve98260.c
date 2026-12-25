@@ -2184,13 +2184,23 @@ static int ksu_self_dir(char *out, size_t cap)
     return 0;
 }
 
-/* android<ver>-<major>.<minor> from uname -r, e.g. android16-6.12. */
+/*
+ * android<ver>-<major>.<minor> from uname -r, e.g. android16-6.12.
+ *
+ * The Android version comes from the "-android<N>" token and the kernel
+ * version from the leading "<major>.<minor>.<patch>" -- NOT from the
+ * token after "-android<N>-", which is the GKI build number (e.g.
+ * "6.12.38-android16-5-..." -> android16-6.12, not android16-5).  The old
+ * parser read major/minor after "-android<N>-" and failed for every
+ * release in that format.
+ */
 static int ksu_kmi(const char *release, char *out, size_t cap)
 {
     const char *a = strstr(release, "-android");
     int android = 0, major = 0, minor = 0;
 
-    if (!a || sscanf(a, "-android%d-%d.%d", &android, &major, &minor) != 3)
+    if (!a || sscanf(a, "-android%d", &android) != 1 ||
+        sscanf(release, "%d.%d", &major, &minor) != 2)
         return -1;
     snprintf(out, cap, "android%d-%d.%d", android, major, minor);
     return 0;
@@ -2366,6 +2376,12 @@ static int ksu_materialize_98260(void)
         snprintf(symbuf, sizeof(symbuf), "%s/ko-syms-%s.txt", dir, krel);
         if (access(symbuf, R_OK) == 0)
             syms = symbuf;
+        else {
+            /* Profiles deployed from syms/<release>.txt (e.g. A175F). */
+            snprintf(symbuf, sizeof(symbuf), "%s/syms/%s.txt", dir, krel);
+            if (access(symbuf, R_OK) == 0)
+                syms = symbuf;
+        }
     }
     if (!syms) {
         logf("[-] ksu: missing ko-syms for %s\n", krel);

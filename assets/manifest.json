@@ -678,8 +678,8 @@
     },
     {
       "path": "libmagicroot.so",
-      "sha256": "31159d92f95db8b21d464233c8171b93a515a6980247182a60d1ca87a2246d69",
-      "size": 122560
+      "sha256": "04efbdf322ca30b9fab8d840bf674665c046c51834af3143a00acbb4de32f1a1",
+      "size": 122656
     },
     {
       "path": "magicroot",
