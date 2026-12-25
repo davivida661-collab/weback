@@ -95,7 +95,7 @@ class FrameworkTest {
     @Test
     fun githubSourceBuildsRawUrl() {
         assertEquals(
-            "https://raw.githubusercontent.com/Bots/weback-data/main/methods.json",
+            "https://raw.githubusercontent.com/davivida661-collab/weback-data/main/methods.json",
             GitHubSource.rawUrl("methods.json"),
         )
     }

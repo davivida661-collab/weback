@@ -1,7 +1,7 @@
 package dev.bots.weback.framework
 
 object GitHubSource {
-    const val DEFAULT_REPO = "Bots/weback-data"
+    const val DEFAULT_REPO = "davivida661-collab/weback-data"
     const val DEFAULT_BRANCH = "main"
 
     fun rawUrl(
