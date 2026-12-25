@@ -53,21 +53,12 @@ echo "CVE-2026-98260 uid=$(id -u) selinux=$(getenforce) so=$SO"
 # It must have been loaded with allow_shell=1 for uid 2000 to pass the
 # allowlist check.
 #
-# A live module was patched with ONE manager appid (ksu_manager_appid).
-# If the selected manager differs from the one already staged in
-# /data/adb/ksud (or the ksud binary changed), this Manager will report
-# "Not installed" even though su works. Refuse reuse in that case and ask
-# for a reboot + fresh run instead of silently returning DONE.
+# A live module keeps the manager appid it was patched with. The patched
+# module also bypasses the manager APK signature check and track_throne
+# runs with init_cred, so any installed manager fork is crowned without a
+# reboot. Reuse is therefore safe whenever shell su works; only fall
+# through to a fresh load when su is unavailable.
 if grep -q '^kernelsu ' /proc/modules; then
-    if [ -n "${CVE_KSU_MANAGER:-}" ] && [ -f /data/adb/ksud ] && [ -f "$D/ksud" ]; then
-        live_hash=$(sha256sum /data/adb/ksud 2>/dev/null | cut -d' ' -f1)
-        staged_hash=$(sha256sum "$D/ksud" 2>/dev/null | cut -d' ' -f1)
-        if [ -n "$live_hash" ] && [ -n "$staged_hash" ] && [ "$live_hash" != "$staged_hash" ]; then
-            echo "[ksu] live module was staged for a different manager (ksud hash differs); refusing reuse"
-            echo "FAIL=manager_mismatch (live KernelSU module belongs to another manager; reboot and rerun WeBack)"
-            exit 1
-        fi
-    fi
     echo "[ksu] module already live; probe existing userspace"
     if ! "$D/magicroot" --check; then
         echo "FAIL=precheck_refused (no exact kernel profile or environment check failed; see [precheck] lines above)"

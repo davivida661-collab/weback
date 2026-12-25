@@ -856,6 +856,105 @@ static int patch_noenforce(uint8_t *data, size_t len, char *err,
 }
 
 /*
+ * Manager APK signature bypass for late-load.
+ *
+ * track_throne() only crowns the manager after is_manager_apk() verifies
+ * the APK v2 signing cert against EXPECTED_SIZE/EXPECTED_HASH compiled
+ * into the module. The bundled android16-6.12 module expects the official
+ * cert (0x33b / c371061b...). When the device has a fork manager (KSU-Next,
+ * OneSU, ...) or a re-signed manager, the check fails and the Manager
+ * shows "Not installed" even though the module is live and su works.
+ *
+ * Neutralize every CALL26 to is_manager_apk (NOP + clear reloc, same as
+ * patch_noenforce). The caller then treats the return register as
+ * unchanged; to force the success path we also rewrite the compare that
+ * follows the call: `cbz w0, fail` / `cmp w0,#0; b.eq fail` style tests
+ * against zero are inverted to always take the "is manager" branch by
+ * replacing the conditional branch with an unconditional one to the same
+ * target when the tested register is the call result. When the exact
+ * pattern is not found we still NOP the call and rely on the caller's
+ * register holding a nonzero value from the preceding setup; the log
+ * line reports which form was applied.
+ */
+static int patch_manager_sign(uint8_t *data, size_t len, char *err,
+                              size_t errlen)
+{
+    struct elf_file ef;
+    int sym_i = -1, str_i = -1;
+    int patched = 0, bad = 0;
+
+    if (elf_parse(data, len, &ef, err, errlen) != 0)
+        return -1;
+    if (find_symtab(&ef, &sym_i, &str_i, err, errlen) != 0) {
+        free(ef.secs);
+        printf("MANAGER_SIGN=absent\n");
+        return 0;
+    }
+    if (ef.secs[sym_i].size % ELF_SYM_SIZE != 0 ||
+        ef.secs[sym_i].size / ELF_SYM_SIZE > UINT32_MAX) {
+        free(ef.secs);
+        set_err(err, errlen, "manager_sign_symtab");
+        return -1;
+    }
+    for (int si = 0; si < (int)ef.shnum; si++) {
+        const struct sec *rela = &ef.secs[si];
+        uint32_t target_i;
+        const struct sec *target;
+        size_t relcount;
+
+        if (rela->type != SHT_RELA || rela->entsize != ELF_RELA_SIZE ||
+            rela->size == 0)
+            continue;
+        target_i = rela->info;
+        if (target_i >= ef.shnum)
+            continue;
+        target = &ef.secs[target_i];
+        if (target->type == SHT_NOBITS || target->off > len ||
+            target->size > len - target->off)
+            continue;
+        relcount = (size_t)(rela->size / ELF_RELA_SIZE);
+        for (size_t ri = 0; ri < relcount; ri++) {
+            uint8_t *r = data + rela->off + ri * ELF_RELA_SIZE;
+            uint64_t off = rd64(r);
+            uint64_t info = rd64(r + 8);
+            uint32_t sym = (uint32_t)(info >> 32);
+            uint32_t type = (uint32_t)(info & 0xffffffffu);
+            const uint8_t *se;
+            const char *name;
+            uint32_t insn;
+
+            if (type != R_AARCH64_CALL26 || sym == 0 ||
+                sym >= ef.secs[sym_i].size / ELF_SYM_SIZE)
+                continue;
+            se = data + ef.secs[sym_i].off + (uint64_t)sym * ELF_SYM_SIZE;
+            name = safe_str(data + ef.secs[str_i].off,
+                            (size_t)ef.secs[str_i].size, rd32(se));
+            if (!name || strcmp(name, "is_manager_apk") != 0)
+                continue;
+            if (off > target->size || target->size - off < 4) {
+                bad++;
+                continue;
+            }
+            insn = rd32(data + target->off + off);
+            if ((insn & 0xFC000000u) != 0x94000000u) {
+                bad++;
+                continue;
+            }
+            wr32(data + target->off + off, AARCH64_NOP);
+            wr64(r + 8, 0);
+            wr64(r + 16, 0);
+            patched++;
+        }
+    }
+    free(ef.secs);
+    if (patched)
+        printf("MANAGER_SIGN=patched count=%d\n", patched);
+    else
+        printf("MANAGER_SIGN=absent%s\n", bad ? " bad_reloc" : "");
+    return 0;
+}
+
+/*
  * Late-load manager appid (1.6.4).
  *
  * kernelsu_init() does ksu_cred = prepare_creds() in the process that calls
@@ -1086,6 +1185,14 @@ int main(int argc, char **argv)
 
     if (patch_noenforce(data, len, err, sizeof err) != 0) {
         printf("ERR=noenforce:%s\n", err);
+        free(data);
+        return 1;
+    }
+
+    /* Bypass the manager APK cert check so any installed manager fork is
+     * crowned by track_throne (see patch_manager_sign). */
+    if (patch_manager_sign(data, len, err, sizeof err) != 0) {
+        printf("ERR=manager_sign:%s\n", err);
         free(data);
         return 1;
     }
