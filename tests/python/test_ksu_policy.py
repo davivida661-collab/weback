@@ -143,6 +143,28 @@ class KsuPolicyTest(unittest.TestCase):
         self.assertIn("cache/download-boot.img", src)
         self.assertIn("rm -f /data/data/%s/cache/boot.img", src)
 
+    def test_su_binary_probed_in_late_load_location(self):
+        # Late-load installs su at /data/adb/ksu/bin/su; hardcoding
+        # /system/bin/su made every probe exit 127 on devices without
+        # a system su (Galaxy A17), even with the module live.
+        src = read(ENDGAME)
+        self.assertIn("ksu_su_path", src)
+        self.assertIn("/data/adb/ksu/bin/su", src)
+        self.assertIn("/data/adb/ksud", src)
+        fn = src[src.index("int ksu_endgame_su_cmd"):]
+        fn = fn[:fn.index("\n}\n")]
+        self.assertIn("run_su_cmd", fn)
+        self.assertNotIn('"/system/bin/su", (char *)"-c"', fn)
+        # finish must stage before giving up on GRANT_ROOT failure.
+        fin = src[src.index("int ksu_endgame_finish"):]
+        self.assertIn("trying stage before giving up", fin)
+        self.assertIn("su usable after stage", fin)
+
+    def test_app_root_check_probes_absolute_su(self):
+        src = read(ROOT / "app/src/main/java/dev/bots/weback/ui/WeBackApp.kt")
+        self.assertIn("/data/adb/ksu/bin/su -c id", src)
+        self.assertIn("/data/adb/ksud su -c id", src)
+
     def test_header_declares_shared_api(self):
         src = read(ENDGAME_H)
         for fn in (

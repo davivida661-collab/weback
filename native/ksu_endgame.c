@@ -380,6 +380,51 @@ static int run_argv(char *const av[], char *out, size_t cap, long timeout_ms)
     return WEXITSTATUS(st);
 }
 
+/* Locate a KernelSU `su` binary. Late-load installs it at
+ * /data/adb/ksu/bin/su (a symlink to /data/adb/ksud, created by
+ * stage_install); /system/bin/su only exists on GKI/OneSU builds that
+ * install it system-wide. Hardcoding /system/bin/su made every probe
+ * fail with exit 127 ("su: inaccessible or not found") on devices like
+ * the Galaxy A17 even though the module was live and ksud was staged.
+ * Probe all known locations, preferring the late-load one. */
+static const char *ksu_su_path(void)
+{
+    static const char *candidates[] = {
+        "/data/adb/ksu/bin/su",
+        "/data/adb/ksu/bin/ksud",
+        "/system/bin/su",
+        "/system/xbin/su",
+        "/data/adb/su",
+        NULL
+    };
+    int i;
+
+    /* No caching: stage_install creates /data/adb/ksu/bin/su during the
+     * run, so a path probed too early must not stick for later probes. */
+    for (i = 0; candidates[i]; i++) {
+        if (access(candidates[i], X_OK) == 0)
+            return candidates[i];
+    }
+    return NULL;
+}
+
+static int run_su_cmd(const char *cmd, char *out, size_t cap, long timeout_ms)
+{
+    const char *su = ksu_su_path();
+    char *av[4];
+
+    if (!su) {
+        if (out && cap)
+            out[0] = 0;
+        return -1;
+    }
+    av[0] = (char *)su;
+    av[1] = (char *)"-c";
+    av[2] = (char *)cmd;
+    av[3] = NULL;
+    return run_argv(av, out, cap, timeout_ms);
+}
+
 /* Run a shell command as root: through su when the KernelSU channel is
  * usable, otherwise from the current (GRANT_ROOT) root creds. */
 static int stage_cmd(const char *cmd, char *out, size_t cap, long timeout_ms)
@@ -387,24 +432,26 @@ static int stage_cmd(const char *cmd, char *out, size_t cap, long timeout_ms)
     char *av[4];
 
     if (g_su_ok) {
-        av[0] = (char *)"/system/bin/su";
-        av[1] = (char *)"-c";
-        av[2] = (char *)cmd;
-        av[3] = NULL;
-    } else {
-        av[0] = (char *)"/system/bin/sh";
-        av[1] = (char *)"-c";
-        av[2] = (char *)cmd;
-        av[3] = NULL;
+        const char *su = ksu_su_path();
+
+        if (su) {
+            av[0] = (char *)su;
+            av[1] = (char *)"-c";
+            av[2] = (char *)cmd;
+            av[3] = NULL;
+            return run_argv(av, out, cap, timeout_ms);
+        }
     }
+    av[0] = (char *)"/system/bin/sh";
+    av[1] = (char *)"-c";
+    av[2] = (char *)cmd;
+    av[3] = NULL;
     return run_argv(av, out, cap, timeout_ms);
 }
 
 int ksu_endgame_su_cmd(const char *cmd, char *out, size_t cap)
 {
-    char *av[] = { (char *)"/system/bin/su", (char *)"-c", (char *)cmd, NULL };
-
-    return run_argv(av, out, cap, 10000);
+    return run_su_cmd(cmd, out, cap, 10000);
 }
 
 int ksu_endgame_module_live(void)
@@ -1249,11 +1296,36 @@ int ksu_endgame_finish(void)
     if (!g_su_ok) {
         int st = ksu_endgame_grant_root();
 
-        if (st != 0 || geteuid() != 0) {
-            printf("[-] GRANT_ROOT failed and su is not usable\n");
-            return -1;
+        if (st == 0 && geteuid() == 0) {
+            printf("[ksu] parent GRANT_ROOT ok\n");
+        } else {
+            /* The child may already have staged ksud (creating
+             * /data/adb/ksu/bin/su) even when our own GRANT_ROOT probe
+             * failed. Before giving up, run the stage ourselves if we
+             * are root, then re-probe: stage_install is idempotent
+             * (boot marker) and creates the su binary every su_cmd
+             * probe depends on. Giving up here left devices with a
+             * live module but no usable su ("su: not found"). */
+            printf("[ksu] GRANT_ROOT probe rc=%d euid=%d; trying stage before giving up\n",
+                   st, (int)geteuid());
+            if (geteuid() == 0) {
+                if (ksu_endgame_stage_install() != 0) {
+                    printf("[-] stage install failed after GRANT_ROOT fallback\n");
+                    (void)restore_feature_snapshot();
+                    return -1;
+                }
+                out[0] = 0;
+                if (ksu_endgame_su_cmd("id", out, sizeof(out)) == 0 &&
+                    strstr(out, "uid=0")) {
+                    printf("[ksu] su usable after stage: %s\n", out);
+                    g_su_ok = 1;
+                }
+            }
+            if (!g_su_ok && geteuid() != 0) {
+                printf("[-] GRANT_ROOT failed and su is not usable\n");
+                return -1;
+            }
         }
-        printf("[ksu] parent GRANT_ROOT ok\n");
     }
 
     /* Always install/configure ksud for this module, even when su already
@@ -1262,6 +1334,16 @@ int ksu_endgame_finish(void)
         printf("[-] stage install failed\n");
         (void)restore_feature_snapshot();
         return -1;
+    }
+    /* Stage may have just created /data/adb/ksu/bin/su; refresh the
+     * usable flag so later stage_cmd calls go through su. */
+    if (!g_su_ok) {
+        out[0] = 0;
+        if (ksu_endgame_su_cmd("id", out, sizeof(out)) == 0 &&
+            strstr(out, "uid=0")) {
+            printf("[ksu] su usable after stage: %s\n", out);
+            g_su_ok = 1;
+        }
     }
 
     for (int i = 0; i < 60 && !ok; i++) {
@@ -1272,6 +1354,17 @@ int ksu_endgame_finish(void)
 
             if (e != out && v == 0)
                 ok = 1;
+        }
+        if (!ok && ksu_su_path() == NULL) {
+            /* su binary still missing: stage may have been skipped by
+             * the boot marker while /data/adb was wiped. Re-run the
+             * link creation through the root shell when possible. */
+            if (geteuid() == 0) {
+                (void)stage_cmd("mkdir -p /data/adb/ksu/bin && "
+                                "ln -sf /data/adb/ksud /data/adb/ksu/bin/su && "
+                                "chmod 755 /data/adb/ksud /data/adb/ksu/bin/su",
+                                out, sizeof(out), 10000);
+            }
         }
         if (!ok)
             usleep(250000);

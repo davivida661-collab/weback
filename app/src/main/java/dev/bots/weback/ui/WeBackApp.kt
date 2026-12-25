@@ -2253,12 +2253,27 @@ internal fun StatusPill(text: String, color: Color) {
 }
 
 private fun checkSuId(): String = runCatching {
-    val result = ShizukuTransport().exec("su -c id", 15_000)
-    when {
-        result.timedOut -> "timed out"
-        result.exitCode != 0 -> "exit ${result.exitCode}: ${result.stderr.trim()}"
-        else -> result.stdout.trim().ifEmpty { "exit 0, no output" }
+    // Late-load installs su at /data/adb/ksu/bin/su; /system/bin/su may
+    // not exist (Galaxy A17). ShizukuTransport already puts
+    // /data/adb/ksu/bin on PATH, but probe the absolute paths too so a
+    // missing PATH entry never reads as "root check failed".
+    val probes = listOf(
+        "su -c id",
+        "/data/adb/ksu/bin/su -c id",
+        "/data/adb/ksud su -c id",
+    )
+    var last = ""
+    for (command in probes) {
+        val result = ShizukuTransport().exec(command, 15_000)
+        when {
+            result.timedOut -> last = "timed out"
+            result.exitCode == 0 && result.stdout.contains("uid=0") ->
+                return@runCatching result.stdout.trim()
+            result.exitCode == 0 -> last = result.stdout.trim().ifEmpty { "exit 0, no output" }
+            else -> last = "exit ${result.exitCode}: ${result.stderr.trim()}"
+        }
     }
+    last.ifEmpty { "su not found" }
 }.getOrElse { "error: $it" }
 
 private fun outcomeColor(outcome: String): Color = when (outcome) {
