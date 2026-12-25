@@ -3236,6 +3236,25 @@ static int wait_child_main(int shell_mode)
                 close(fd);
             if (mbuf)
                 munmap(mbuf, (size_t)msize);
+            /*
+             * The child still carries the planted root creds here (uid 0,
+             * CAP_SYS_MODULE). GRANT_ROOT from the shell parent fails with
+             * EPERM (errno=1) because the parent has no capability, and
+             * the reboot(2) fd install needs a privileged caller. Do it
+             * here, while privileged, so the parent's su probe succeeds.
+             * Best-effort: the parent retries and the stage still runs.
+             */
+            if (rep.ksu_ret == 0) {
+                int gr = ksu_endgame_grant_root();
+
+                logf("[child] GRANT_ROOT rc=%d uid=%d euid=%d\n", gr,
+                     (int)getuid(), (int)geteuid());
+                if (gr == 0 && geteuid() == 0) {
+                    int sr = ksu_endgame_stage_install();
+
+                    logf("[child] stage_install rc=%d\n", sr);
+                }
+            }
             (void)write(4, &rep, sizeof(rep));
             close(4);
             _exit(rep.ksu_ret == 0 ? 0 : 2);

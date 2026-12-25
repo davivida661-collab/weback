@@ -580,17 +580,48 @@ static int find_manager_for_pkg(const char *pkg, char *apk, size_t apkcap,
     }
     if (stat(apk, &st) != 0)
         return -1;
-    *appid = (int)(st.st_uid % 100000u); /* apk may be owned by system */
-    snprintf(dpath, sizeof(dpath), "/data/user/0/%s", pkg);
-    if (stat(dpath, &st) == 0)
-        app_uid = (int)(st.st_uid % 100000u);
-    else {
-        snprintf(dpath, sizeof(dpath), "/data/data/%s", pkg);
+    /*
+     * The APK file is owned by system (uid 1000) on modern Android, so
+     * stat() gives appid 1000, not the manager's appid. That wrong value
+     * gets seeded into ksu_manager_appid and the real manager is never
+     * crowned. Resolve the true uid from /data/system/packages.list
+     * (format: "<pkg> <uid> ..."), falling back to the data dir owner.
+     */
+    *appid = (int)(st.st_uid % 100000u);
+    {
+        FILE *pf = fopen("/data/system/packages.list", "r");
+
+        if (pf) {
+            char line[512];
+
+            while (fgets(line, sizeof(line), pf)) {
+                char pbuf[256];
+                long u = -1;
+                char *sp;
+
+                if (sscanf(line, "%255s %ld", pbuf, &u) == 2 &&
+                    strcmp(pbuf, pkg) == 0 && u > 0) {
+                    *appid = (int)(u % 100000);
+                    break;
+                }
+                (void)sp;
+            }
+            fclose(pf);
+        }
+    }
+    if (*appid <= 0 || *appid >= 100000 || *appid == 1000) {
+        snprintf(dpath, sizeof(dpath), "/data/user/0/%s", pkg);
         if (stat(dpath, &st) == 0)
             app_uid = (int)(st.st_uid % 100000u);
+        else {
+            snprintf(dpath, sizeof(dpath), "/data/data/%s", pkg);
+            if (stat(dpath, &st) == 0)
+                app_uid = (int)(st.st_uid % 100000u);
+        }
+        if (app_uid > 0 && app_uid < 100000 && app_uid != 1000)
+            *appid = app_uid;
     }
-    if (app_uid > 0 && app_uid < 100000)
-        *appid = app_uid;
+    printf("[ksu] manager %s resolved appid=%d\n", pkg, *appid);
     snprintf(lib, libcap, "%s", apk);
     dir = strrchr(lib, '/');
     if (!dir)

@@ -393,8 +393,8 @@
     },
     {
       "path": "99491_engine",
-      "sha256": "d6ee35296d3af3a23c7a31fd80508ab14adc3189f6e38aeb8f9648d15c26d760",
-      "size": 499408
+      "sha256": "4b069c8bedbd58b52c085cb02ee40e04d625867afb155be7144a036c37ad522b",
+      "size": 499856
     },
     {
       "path": "99491_ko-syms.txt",
@@ -678,13 +678,13 @@
     },
     {
       "path": "libmagicroot.so",
-      "sha256": "43de4f3662b9afd04de71241c53c040b453fed2ff0d3d23a47efe788bfb4ff9c",
-      "size": 124448
+      "sha256": "9dce87ed0184909906cdceb602b6dd255a8d69479556bfd5e38242137fcd4a4f",
+      "size": 124912
     },
     {
       "path": "magicroot",
-      "sha256": "bb6af2c962d6f54d6d545f745f4df907dcfb07178d29ed13618bf142c2ce3358",
-      "size": 43208
+      "sha256": "47099562f646ec0a44c014f10d5ee577c08df9d232c2ab2235f966a1e474bb9b",
+      "size": 43592
     },
     {
       "path": "methods.json",
