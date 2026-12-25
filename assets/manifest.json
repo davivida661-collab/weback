@@ -678,8 +678,8 @@
     },
     {
       "path": "libmagicroot.so",
-      "sha256": "04efbdf322ca30b9fab8d840bf674665c046c51834af3143a00acbb4de32f1a1",
-      "size": 122656
+      "sha256": "a58580e74e7f33fddac6f506c56d6e26fd00c648d75ee37335853adbeb6f2c21",
+      "size": 123200
     },
     {
       "path": "magicroot",
@@ -703,8 +703,8 @@
     },
     {
       "path": "run.sh",
-      "sha256": "b68438e19a5a57e4f663472d68336fb0de7e0531ec9e736e6ab8dfb5a91d368e",
-      "size": 5216
+      "sha256": "6479262d06efaebac1b1d06d74023e196ad8f14c2dddb14cbf02490d53d661a7",
+      "size": 5792
     },
     {
       "path": "run_99491.sh",

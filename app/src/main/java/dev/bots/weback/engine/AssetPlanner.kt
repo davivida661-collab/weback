@@ -39,6 +39,12 @@ object AssetPlanner {
             if (spec.id == "98260-a55") paths += "uid0"
             kmi(profile.release)?.let { paths += "ksu-ko/${it}_kernelsu.ko" }
             paths += "ko-syms-${profile.release}.txt"
+            // Profiles deployed from syms/<release>.txt (e.g. A175FXXS5CZF1,
+            // whose profile entry points at syms/<release>.txt) must stage
+            // that table too: the native materializer only falls back to
+            // syms/<release>.txt when the file is actually on device.
+            profile.syms.values.forEach { paths += it }
+            paths += "syms/${profile.release}.txt"
             manifest.files.map { it.path }
                 .filter { it.startsWith("ko-syms-${profile.release}__") }
                 .forEach { paths += it }

@@ -152,6 +152,14 @@ elif [ "$rc" -eq 2 ]; then
     echo "FAIL=precheck_refused (launcher exited 2; see [precheck] verdict above)"
 elif [ "$rc" -eq 90 ]; then
     echo "FAIL=dlopen_failed (see dlopen error above)"
+elif grep -q 'base calibration failed' "$LOG" 2>/dev/null; then
+    echo "FAIL=base_calibration (see [base] lines above)"
+elif grep -q 'ksu materialize failed\|cannot derive KMI\|missing ko-syms\|missing module hash\|no manager and no bundled module' "$LOG" 2>/dev/null; then
+    echo "FAIL=ksu_materialize (see [-] ksu lines above)"
+elif grep -q 'evict_start failed\|evict_stall failed\|no bprm cred captured' "$LOG" 2>/dev/null; then
+    echo "FAIL=evict (see evict lines above)"
+elif [ "$rc" -eq 1 ]; then
+    echo "FAIL=ksu_chain (launcher exited 1; see [-] lines above)"
 else
     echo "FAIL=launcher_exited (rc=$rc; see log lines above)"
 fi
