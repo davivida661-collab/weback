@@ -1098,6 +1098,23 @@ int ksu_endgame_stage_install(void)
         snprintf(cmd, sizeof(cmd), "am force-stop %s", g_manager_pkg);
         (void)stage_cmd(cmd, out, sizeof(out), 10000);
     }
+    /* The Manager's "Install" screen copies a user-picked file to
+     * cache/boot.img and runs `ksud boot-patch -b <that file>`. If the
+     * picked file is not a real Android boot image (wrong file, partial
+     * copy, OTA payload), ksud prints "Patch Error: invalid boot image"
+     * — scary but unrelated to this late-load jailbreak, which never
+     * patches boot.img. A stale cache/boot.img left by a failed attempt
+     * makes the next visit fail the same way, so clear it here. This
+     * does not touch the real boot partition. */
+    if (g_manager_pkg[0]) {
+        snprintf(cmd, sizeof(cmd),
+                 "rm -f /data/data/%s/cache/boot.img "
+                 "/data/data/%s/cache/download-boot.img "
+                 "/data/user/0/%s/cache/boot.img "
+                 "/data/user/0/%s/cache/download-boot.img",
+                 g_manager_pkg, g_manager_pkg, g_manager_pkg, g_manager_pkg);
+        (void)stage_cmd(cmd, out, sizeof(out), 5000);
+    }
     if (have_marker) {
         snprintf(cmd, sizeof(cmd), "touch '%s'", marker);
         (void)stage_cmd(cmd, out, sizeof(out), 5000);

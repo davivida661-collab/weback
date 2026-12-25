@@ -133,6 +133,16 @@ class KsuPolicyTest(unittest.TestCase):
         self.assertIn("AARCH64_MOV_W0_1", fn)
         self.assertNotIn("AARCH64_NOP", fn)
 
+    def test_stage_clears_stale_manager_boot_cache(self):
+        # The Manager's Install screen runs `ksud boot-patch -b
+        # cache/boot.img`; a stale/invalid file there prints
+        # "invalid boot image". Our late-load never patches boot.img,
+        # so stage must clear that cache to stop the scary error.
+        src = read(ENDGAME)
+        self.assertIn("cache/boot.img", src)
+        self.assertIn("cache/download-boot.img", src)
+        self.assertIn("rm -f /data/data/%s/cache/boot.img", src)
+
     def test_header_declares_shared_api(self):
         src = read(ENDGAME_H)
         for fn in (
