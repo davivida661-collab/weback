@@ -393,8 +393,8 @@
     },
     {
       "path": "99491_engine",
-      "sha256": "5dd86ae7d9d252e8b8c677d393faf47be5b370f2c95d6c66d5cb96c050c39c42",
-      "size": 515080
+      "sha256": "849ee48954d687361616cd0ea3144a797fbfc103bfc1937a643ac4a2bfb424b2",
+      "size": 498320
     },
     {
       "path": "99491_ko-syms.txt",
@@ -678,13 +678,13 @@
     },
     {
       "path": "libmagicroot.so",
-      "sha256": "d042f1b7d7b9924c1a57845e83ad1a2526972378e11b02119d94b3bc2073f96e",
-      "size": 102384
+      "sha256": "31159d92f95db8b21d464233c8171b93a515a6980247182a60d1ca87a2246d69",
+      "size": 122560
     },
     {
       "path": "magicroot",
-      "sha256": "e09baaea3dd44fa99870cf65885e94927549cecdc103ad6be0dd5357d407ad45",
-      "size": 13608
+      "sha256": "e366e0fdaa294431d74a657ea39b7076e3e35c8c08b81ed40685fcd011f41597",
+      "size": 41992
     },
     {
       "path": "methods.json",
@@ -1088,8 +1088,8 @@
     },
     {
       "path": "uid0",
-      "sha256": "845249f09456522fb7dc0d88c04d37e124daef4d5aebdc25d65df8ea1f049131",
-      "size": 71280
+      "sha256": "704e4f9d56fc24a50c4a36344244dc83783a80765bb9ce1772b042b231d79468",
+      "size": 71864
     },
     {
       "path": "verify_module.sh",
