@@ -29,6 +29,8 @@ def _shdr(name, typ, flags, off, size, link=0, info=0, align=1, entsize=0):
 def build_fixture(release=RELEASE, appid=APPID):
     text = bytearray(0x40)
     struct.pack_into("<I", text, 0x00, 0x94000000)  # bl setenforce
+    struct.pack_into("<I", text, 0x04, 0x94000000)  # bl is_manager_apk
+    struct.pack_into("<I", text, 0x08, 0x2A0003F5)  # mov w21, w0 (caller)
     struct.pack_into("<I", text, 0x10, 0x90000008)  # adrp x8, ksu_cred
     struct.pack_into("<I", text, 0x14, 0xF9400109)  # ldr x9, [x8]
 
@@ -39,13 +41,14 @@ def build_fixture(release=RELEASE, appid=APPID):
     old = b"vermagic=old SMP preempt mod_unload modversions aarch64\0"
     modinfo[: len(old)] = old
 
-    strtab = b"\0setenforce\0ksu_cred\0track_throne\0ksu_manager_appid\0"
+    strtab = b"\0setenforce\0ksu_cred\0track_throne\0ksu_manager_appid\0is_manager_apk\0"
     shstrtab = b"\0.text\0.data\0.modinfo\0.rela.text\0.symtab\0.strtab\0.shstrtab\0"
 
     off_setenforce = strtab.index(b"setenforce")
     off_ksu_cred = strtab.index(b"ksu_cred")
     off_track = strtab.index(b"track_throne")
     off_appid = strtab.index(b"ksu_manager_appid")
+    off_is_manager = strtab.index(b"is_manager_apk")
 
     symtab = bytearray()
     symtab.extend(_sym(0, 0, 0, 0, 0))
@@ -53,9 +56,14 @@ def build_fixture(release=RELEASE, appid=APPID):
     symtab.extend(_sym(off_ksu_cred, 0x10, 0, 0, 0))
     symtab.extend(_sym(off_track, 0x12, 1, 0x10, 0x10))
     symtab.extend(_sym(off_appid, 0x11, 2, 0, 4))
+    # Defined in .text (shndx=1) like the real modules: patch_manager_sign
+    # rewrites the CALL26 site, and patch_symbols must not count it as a
+    # missing undefined symbol.
+    symtab.extend(_sym(off_is_manager, 0x12, 1, 0x20, 0x10))
 
     rela = bytearray()
     rela.extend(_rel(0x00, 1, 283))  # R_AARCH64_CALL26 setenforce
+    rela.extend(_rel(0x04, 5, 283))  # R_AARCH64_CALL26 is_manager_apk
     rela.extend(_rel(0x10, 2, 275))  # R_ADR_PREL_PG_HI21 ksu_cred
     rela.extend(_rel(0x14, 2, 286))  # R_LDST64_ABS_LO12_NC ksu_cred
 

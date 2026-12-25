@@ -1101,6 +1101,13 @@ int ksu_endgame_stage_install(void)
     if (have_marker) {
         snprintf(cmd, sizeof(cmd), "touch '%s'", marker);
         (void)stage_cmd(cmd, out, sizeof(out), 5000);
+        /* run.sh reuses a live module only when this marker exists: it
+         * proves the live module was loaded by a build whose
+         * is_manager_apk patch returns true (mov w0,#1). A module loaded
+         * by an older build (NOP patch, manager never crowned) has no
+         * marker this boot and must not be silently reused. */
+        (void)stage_cmd("printf 'manager-sign-fixed\\n' > /data/local/tmp/weback-manager-sign-fixed",
+                        out, sizeof(out), 5000);
     }
     return 0;
 }

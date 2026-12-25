@@ -45,6 +45,8 @@
 #define R_ADD_ABS_LO12_NC 277
 #define R_AARCH64_CALL26 283
 #define AARCH64_NOP 0xd503201fu
+/* mov w0, #1  (MOVZ Wd, #1) — is_manager_apk() returns true. */
+#define AARCH64_MOV_W0_1 0x52800020u
 
 struct sec {
     uint32_t name_off, type, link, info;
@@ -865,16 +867,21 @@ static int patch_noenforce(uint8_t *data, size_t len, char *err,
  * OneSU, ...) or a re-signed manager, the check fails and the Manager
  * shows "Not installed" even though the module is live and su works.
  *
- * Neutralize every CALL26 to is_manager_apk (NOP + clear reloc, same as
- * patch_noenforce). The caller then treats the return register as
- * unchanged; to force the success path we also rewrite the compare that
- * follows the call: `cbz w0, fail` / `cmp w0,#0; b.eq fail` style tests
- * against zero are inverted to always take the "is manager" branch by
- * replacing the conditional branch with an unconditional one to the same
- * target when the tested register is the call result. When the exact
- * pattern is not found we still NOP the call and rely on the caller's
- * register holding a nonzero value from the preceding setup; the log
- * line reports which form was applied.
+ * Replace every CALL26 to is_manager_apk with `mov w0, #1` (+ clear the
+ * reloc): the function then returns true without ever opening the APK.
+ *
+ * A plain NOP here is WRONG and was the "Not installed" bug: the caller
+ * does `mov w21, w0` right after the call and tests bit 0 (`tbz w21, #0`)
+ * to decide whether to crown the manager. With the call NOPed, w0 keeps
+ * whatever the argument setup left in it — the candidate_path stack
+ * address, which is always 16-byte aligned, so bit 0 is always 0 and the
+ * test always takes the failure branch. The manager is never crowned,
+ * ksu_manager_appid is never set from packages.list, the [ksu_driver] fd
+ * is never installed in the manager process, and the Manager app shows
+ * "Not installed" even though the module is live and su works. Forcing
+ * w0 = 1 makes every bundled module (all eight call the same way:
+ * `bl is_manager_apk; mov w21, w0; ...; tbz w21, #0, fail`) crown any
+ * installed manager package whose uid is in packages.list.
  */
 static int patch_manager_sign(uint8_t *data, size_t len, char *err,
                               size_t errlen)
@@ -940,7 +947,8 @@ static int patch_manager_sign(uint8_t *data, size_t len, char *err,
                 bad++;
                 continue;
             }
-            wr32(data + target->off + off, AARCH64_NOP);
+            /* mov w0, #1 — return true; do NOT NOP (see header comment). */
+            wr32(data + target->off + off, AARCH64_MOV_W0_1);
             wr64(r + 8, 0);
             wr64(r + 16, 0);
             patched++;

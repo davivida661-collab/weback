@@ -109,6 +109,30 @@ class KsuPolicyTest(unittest.TestCase):
         self.assertNotIn("root_stage", src)
         self.assertIn("CVE_KSU_MODE=1", src)
 
+    def test_run_sh_refuses_stale_module(self):
+        # A module loaded by an older build (NOP signature patch) is live
+        # but never crowns the manager. Reusing it silently reports DONE
+        # while the Manager shows "Not installed". run.sh must fail loudly
+        # unless the fixed build's stage marker exists this boot.
+        src = read(RUN_SH)
+        self.assertIn("weback-manager-sign-fixed", src)
+        self.assertIn("FAIL=stale_module", src)
+        self.assertIn("REBOOT", src)
+        endgame = read(ENDGAME)
+        self.assertIn("weback-manager-sign-fixed", endgame)
+
+    def test_manager_sign_patch_returns_true(self):
+        # ko_patch must replace `bl is_manager_apk` with `mov w0, #1`.
+        # A NOP leaves w0 = aligned stack address (bit 0 = 0), so the
+        # caller's tbz always fails and the manager is never crowned.
+        src = read(ROOT / "native" / "ko_patch.c")
+        self.assertIn("AARCH64_MOV_W0_1", src)
+        self.assertIn("0x52800020", src)
+        fn = src[src.index("static int patch_manager_sign"):]
+        fn = fn[:fn.index("\n}\n")]
+        self.assertIn("AARCH64_MOV_W0_1", fn)
+        self.assertNotIn("AARCH64_NOP", fn)
+
     def test_header_declares_shared_api(self):
         src = read(ENDGAME_H)
         for fn in (

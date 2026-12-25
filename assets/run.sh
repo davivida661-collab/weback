@@ -53,11 +53,21 @@ echo "CVE-2026-98260 uid=$(id -u) selinux=$(getenforce) so=$SO"
 # It must have been loaded with allow_shell=1 for uid 2000 to pass the
 # allowlist check.
 #
-# A live module keeps the manager appid it was patched with. The patched
-# module also bypasses the manager APK signature check and track_throne
-# runs with init_cred, so any installed manager fork is crowned without a
-# reboot. Reuse is therefore safe whenever shell su works; only fall
-# through to a fresh load when su is unavailable.
+# A live module keeps the manager appid and the signature bypass it was
+# patched with. Reuse is safe ONLY when the module was loaded by this
+# (fixed) build: ksu_endgame_stage_install writes
+# /data/local/tmp/weback-manager-sign-fixed after a successful stage, and
+# its is_manager_apk patch returns true (mov w0,#1) so track_throne crowns
+# the manager. A module loaded by an older build (NOP patch: the caller's
+# tbz on w0 always failed, manager never crowned, Manager shows "Not
+# installed") has no marker this boot — never reuse it silently. It
+# cannot be unloaded without a reboot, so fail loudly with the exact
+# remedy instead of reporting DONE with a broken manager.
+if grep -q '^kernelsu ' /proc/modules && [ ! -f /data/local/tmp/weback-manager-sign-fixed ]; then
+    echo "FAIL=stale_module (kernelsu module live from an older build without the manager-sign fix;"
+    echo " the Manager will show Not installed. REBOOT the phone and run this APK again)"
+    exit 1
+fi
 if grep -q '^kernelsu ' /proc/modules; then
     echo "[ksu] module already live; probe existing userspace"
     if ! "$D/magicroot" --check; then

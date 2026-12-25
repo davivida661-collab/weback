@@ -3429,8 +3429,11 @@ static int cve98260_worker_main(int argc, char **argv)
             return 1;
         }
         ksu_endgame_set_ksud(ksud);
-        if (mgr && *mgr)
-            ksu_endgame_set_manager(mgr);
+        /* Always record the resolved package (from env or the scan),
+         * not just the env value: stage_install needs it for
+         * `ksud late-load --package-name` and to force-stop/refresh the
+         * manager so it re-reads the crowned state. */
+        ksu_endgame_set_manager(apk);
         if (ksu_grant_root() != 0 || geteuid() != 0) {
             logf("[-] KernelSU grant failed\n");
             return 1;

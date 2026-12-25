@@ -75,6 +75,7 @@ class KoPatchTest(unittest.TestCase):
         result, out = self.run_patch()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("NOENFORCE=patched count=1", result.stdout)
+        self.assertIn("MANAGER_SIGN=patched count=1", result.stdout)
         self.assertIn("MANAGER_APPID=10123", result.stdout)
         self.assertIn("PATCHED=2 MISSING=0", result.stdout)
         self.assertIn("VERMAGIC=padding", result.stdout)
@@ -87,10 +88,26 @@ class KoPatchTest(unittest.TestCase):
         self.assertEqual(
             struct.unpack_from("<I", data, text[4])[0], 0xD503201F, "setenforce call not NOPed"
         )
+        # is_manager_apk must return true: `mov w0, #1`, NOT a NOP. A NOP
+        # leaves w0 holding the (aligned) stack address, so the caller's
+        # `mov w21, w0; tbz w21, #0` always fails and the manager is
+        # never crowned ("Not installed").
+        self.assertEqual(
+            struct.unpack_from("<I", data, text[4] + 4)[0],
+            0x52800020,
+            "is_manager_apk call not replaced with mov w0, #1",
+        )
+        self.assertEqual(
+            struct.unpack_from("<I", data, text[4] + 8)[0],
+            0x2A0003F5,
+            "caller mov w21, w0 must stay untouched",
+        )
 
         rela = secs[".rela.text"]
         r_info = struct.unpack_from("<Q", data, rela[4] + 8)[0]
         self.assertEqual(r_info, 0, "setenforce relocation not cleared")
+        r_info2 = struct.unpack_from("<Q", data, rela[4] + 24 + 8)[0]
+        self.assertEqual(r_info2, 0, "is_manager_apk relocation not cleared")
 
         data_sec = secs[".data"]
         self.assertEqual(
@@ -151,6 +168,7 @@ class KoPatchTest(unittest.TestCase):
             text=True,
         )
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        # ksu_cred is the only undefined symbol missing from this syms.
         self.assertIn("ERR=symbols_missing:1", result.stdout)
         self.assertFalse(out.exists(), "half-patched output published")
 
