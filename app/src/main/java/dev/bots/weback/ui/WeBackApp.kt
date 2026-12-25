@@ -86,7 +86,7 @@ import dev.bots.weback.framework.OutcomeClassifier
 import dev.bots.weback.framework.RootFramework
 import dev.bots.weback.framework.TestOutcome
 import dev.bots.weback.managers.InstalledManager
-import dev.bots.weback.managers.ManagerDetector
+import dev.bots.weback.managers.SuManagers
 import dev.bots.weback.transport.ShizukuGate
 import dev.bots.weback.transport.ShizukuState
 import dev.bots.weback.transport.ShizukuTransport
@@ -194,7 +194,9 @@ fun WeBackApp() {
         it.verified && it.model == device.model && it.kernelRelease == device.kernelRelease &&
             it.method == selectedMethod
     }
-    val managers = remember { ManagerDetector.installed(context) }
+    // A manager counts as ready only when it ships libksud.so; otherwise
+    // WeBack would patch the module for a manager that cannot stage ksud.
+    val managers = remember { SuManagers.installed(context) }
     var shizukuState by remember {
         mutableStateOf(ShizukuGate.state())
     }

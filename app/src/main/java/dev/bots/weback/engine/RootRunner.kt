@@ -37,7 +37,12 @@ object RootRunner {
             AssetDeployer.deploy(context, transport, manifest, AssetPlanner.plan(spec, profile, manifest), WORK)
         }
         if (!deploy.ok) return "deploy failed: ${deploy.error}"
-        val manager = ManagerDetector.installed(context).firstOrNull()?.packageName
+        // Only managers that actually ship libksud.so can stage ksud and be
+        // seeded into ksu_manager_appid by ko_patch. Picking a manager
+        // without the lib (or an older fork left installed next to the
+        // official one) patches the module for the wrong appid, so the
+        // official Manager then reports "Not installed".
+        val manager = SuManagers.installed(context).firstOrNull()?.packageName
         val env = buildString {
             if (manager != null) {
                 append("CVE_KSU_MANAGER='$manager' ")
