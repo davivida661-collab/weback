@@ -282,3 +282,5 @@ docs/         PLAN.md, ARCHITECTURE.md, PORTING.md, SCOPE.md, TEST_PLAN.md, SAFE
 MIT (see `LICENSE`). Credits: woshigenm, gsmchen, jonrazta89, and the OneSU /
 KernelSU projects. Bundled KernelSU modules remain GPL-3.0; see `THIRD_PARTY_NOTICES.md`
 when assets are added.
+
+> Fork configurado para o Galaxy A17 (SM-A175F) do Davi: dados em davivida661-collab/weback-data, perfil A175FXXS5CZF1.
