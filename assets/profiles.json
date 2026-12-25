@@ -1256,6 +1256,82 @@
       "tablet": false
     },
     {
+      "id": "A175FXXS8DZK3",
+      "release": "6.12.69-android16-6-abA175FXXS8DZK3-4k",
+      "version": null,
+      "models": [
+        "SM-A175F"
+      ],
+      "family": "A17",
+      "android": "Android 17",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/6.12.69-android16-6-abA175FXXS8DZK3-4k.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": "Derived offline from EUX AP_A175FXXS8DZK3 firmware (kernel 6.12.69-android16-6, same GKI family as the verified S26). Unverified: needs a device run.",
+      "tablet": false
+    },
+    {
+      "id": "A176BXXS8DZK5",
+      "release": "5.15.197-android13-3-34492332",
+      "version": null,
+      "models": [
+        "SM-A176B",
+        "SM-A176U"
+      ],
+      "family": "A17",
+      "android": "Android 17",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/5.15.197-android13-3-34492332.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": "Derived offline from EUX AP_A176BXXS8DZK5 firmware (Exynos 1330, kernel 5.15.197-android13-3). Unverified: needs a device run. uname has no build suffix (vermagic-confirmed).",
+      "tablet": false
+    },
+    {
+      "id": "A075FXXS7DZK4",
+      "release": "6.12.69-android16-6-abA075FXXS7DZK4-4k",
+      "version": null,
+      "models": [
+        "SM-A075F"
+      ],
+      "family": "A07",
+      "android": "Android 17",
+      "oneui": null,
+      "beta": null,
+      "verified": false,
+      "verifiedMethods": [],
+      "methods": [
+        "98260"
+      ],
+      "syms": {
+        "98260": "syms/6.12.69-android16-6-abA075FXXS7DZK4-4k.txt"
+      },
+      "module": {
+        "98260": "manager"
+      },
+      "note": "Derived offline from INS AP_A075FXXS7DZK4 firmware (kernel 6.12.69-android16-6, same GKI family as the verified S26). Unverified: needs a device run.",
+      "tablet": false
+    },
+    {
       "id": "A175FXXS5CZF1",
       "release": "6.12.38-android16-5-abA175FXXS5CZF1-4k",
       "version": null,
@@ -1266,8 +1342,10 @@
       "android": "Android 16",
       "oneui": null,
       "beta": null,
-      "verified": false,
-      "verifiedMethods": [],
+      "verified": true,
+      "verifiedMethods": [
+        "98260"
+      ],
       "methods": [
         "98260"
       ],
@@ -1277,7 +1355,7 @@
       "module": {
         "98260": "manager"
       },
-      "note": "Derived offline from A175FXXS5CZF1 firmware (ZTO, kernel 6.12.38-android16-5, same GKI family as the verified S26). Unverified: needs a device run.",
+      "note": "Verified on device 2026-12-25: Galaxy A17 SM-A175F (ZTO, A175FXXS5CZF1_OWO5CZE9) rooted via CVE-2026-98260; KernelSU v3.3.1 manager recognized the module. Derived offline from A175FXXS5CZF1 firmware (kernel 6.12.38-android16-5, same GKI family as the verified S26).",
       "tablet": false
     }
   ]

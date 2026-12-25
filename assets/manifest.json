@@ -688,7 +688,7 @@
     },
     {
       "path": "methods.json",
-      "sha256": "a24598a5c6689c88aa6d92b4d6c0804b0f7c28adf293bebaf9a77ff9bcc25bf0",
+      "sha256": "19a1abb3ad8f6207566347e8edf7034106cd7f69de7821592ae4a880f6b5f643",
       "size": 2383
     },
     {
@@ -698,8 +698,8 @@
     },
     {
       "path": "profiles.json",
-      "sha256": "f1862a5a7d2381cc387b36af0490eb0e535ff580e297d422447d8c375dd40f29",
-      "size": 31784
+      "sha256": "8570798cd1d90805adfcd3b9a12946628464d55555e1cf42f7c120bdcc0eacea",
+      "size": 34045
     },
     {
       "path": "run.sh",

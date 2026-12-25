@@ -39,7 +39,7 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "ksu-ko",
-      "notes": "Defex-aware uid0 path. Use on profiles that list this method.",
+      "notes": "A55/A56 Defex-aware uid0 path. Use on A55/A56 profiles.",
       "verified": true,
       "evidence": "https://github.com/minhmc2007/CVE-2026-98260-My-A55"
     },
@@ -54,7 +54,7 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "99491_ksu_module.bin",
-      "notes": "Wacom HID compat path for family profiles.",
+      "notes": "Wacom HID path for S25/S24/S23 family profiles.",
       "verified": true,
       "evidence": "https://github.com/gsmchen/CVE-2026-99491-SAMSUNG-S25-POC"
     },
@@ -69,7 +69,7 @@
       "requiresSyms": true,
       "requiresModule": true,
       "moduleName": "ksu-ko",
-      "notes": "Generic POSIX timer compat path for family profiles.",
+      "notes": "Generic POSIX timer path for S25/S24 family profiles.",
       "verified": true,
       "evidence": "https://github.com/k-o-n-t-o-r/sm-s936b-cve-2026-98260"
     }
